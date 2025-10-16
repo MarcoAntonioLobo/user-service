@@ -1,0 +1,81 @@
+{
+  "name": "User Webhook Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "users",
+        "method": "POST"
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": "12345678-abcd-efgh-ijkl-9876543210ab"
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "table": "user_logs",
+        "columns": ["name", "email"],
+        "values": [
+          {
+            "name": "={{$json[\"name\"]}}",
+            "email": "={{$json[\"email\"]}}"
+          }
+        ]
+      },
+      "name": "Postgres Insert",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 1,
+      "position": [500, 300],
+      "credentials": {
+        "postgres": {
+          "id": "1",
+          "name": "Postgres Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "your-email@gmail.com",
+        "toEmail": "={{$json[\"email\"]}}",
+        "subject": "Welcome, {{$json[\"name\"]}}!",
+        "text": "Hello {{$json[\"name\"]}}, your account has been created successfully!"
+      },
+      "name": "Send Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [750, 300],
+      "credentials": {
+        "smtp": {
+          "id": "2",
+          "name": "SMTP Credentials"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Postgres Insert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Insert": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
